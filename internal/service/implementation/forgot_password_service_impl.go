@@ -83,4 +83,3 @@ func generateSecureToken(n int) (string, error) {
 	}
 	return hex.EncodeToString(b), nil
 }
-

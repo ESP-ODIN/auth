@@ -16,7 +16,7 @@ type ErrorResponse struct {
 func ResponseWithSuccess(w http.ResponseWriter, statusCode int, message string, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
-	json.NewEncoder(w).Encode(SuccessResponse{
+	_ = json.NewEncoder(w).Encode(SuccessResponse{
 		Message: message,
 		Data:    data,
 	})
@@ -25,7 +25,7 @@ func ResponseWithSuccess(w http.ResponseWriter, statusCode int, message string, 
 func ResponseWithError(w http.ResponseWriter, statusCode int, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
-	json.NewEncoder(w).Encode(ErrorResponse{
+	_ = json.NewEncoder(w).Encode(ErrorResponse{
 		Message: message,
 	})
 }

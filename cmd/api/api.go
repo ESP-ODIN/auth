@@ -15,7 +15,6 @@ import (
 	"golang.org/x/time/rate"
 )
 
-
 func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Duration, emailSender service.EmailSender) http.Handler {
 	userRepo := repoImpl.NewUserRepository(db)
 	refreshTokenRepo := repoImpl.NewRefreshTokenRepository(db)

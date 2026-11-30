@@ -58,7 +58,7 @@ func (r *PasswordResetTokenRepositoryImpl) MarkUsedAndInvalidateOthers(ctx conte
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }() // sans effet si la transaction a été commitée
 
 	_, err = tx.Exec(ctx,
 		`UPDATE public.password_reset_token SET used = TRUE WHERE id = $1`, tokenID)

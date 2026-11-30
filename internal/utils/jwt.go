@@ -68,7 +68,7 @@ func LoadJWTSigner(path, keyID, issuer, audience string, accessTTL time.Duration
 func (s *JWTSigner) JWKS() JWKS {
 	return JWKS{Keys: []JWK{{
 		Kty: "RSA", Use: "sig", Alg: "RS256", Kid: s.keyID,
-		N: base64.RawURLEncoding.EncodeToString(s.privateKey.PublicKey.N.Bytes()),
+		N: base64.RawURLEncoding.EncodeToString(s.privateKey.N.Bytes()),
 		E: base64.RawURLEncoding.EncodeToString(big.NewInt(int64(s.privateKey.PublicKey.E)).Bytes()),
 	}}}
 }
