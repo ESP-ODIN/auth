@@ -103,6 +103,35 @@ Validate a reset token and set a new password.
 
 ---
 
+## PATCH /api/v1/auth/password (authenticated)
+
+Change the authenticated user's password. Requires a valid Bearer JWT in the `Authorization` header.
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `current_password` | string | Required. The user's current password. |
+| `new_password` | string | Required. 8–72 characters. Must be different from the current password. |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Password changed successfully. All refresh tokens are revoked (the user must log in again on all devices). |
+| `400 Bad Request` | Validation error or new password is the same as the current one. |
+| `401 Unauthorized` | Missing/invalid JWT, or wrong current password. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+---
+
 ## GET /.well-known/jwks.json
 
 Returns the public RSA key used to verify JWTs issued by this service.
