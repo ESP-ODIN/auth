@@ -19,6 +19,10 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+
 func main() {
 	godotenv.Load()
 	if err := run(); err != nil {
