@@ -73,6 +73,30 @@ func (s *JWTSigner) JWKS() JWKS {
 	}}}
 }
 
+func (s *JWTSigner) VerifyJWT(raw string) (*Claims, error) {
+	claims := new(Claims)
+	token, err := s.parser().ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+		return &s.privateKey.PublicKey, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !token.Valid || claims.ID == uuid.Nil {
+		return nil, fmt.Errorf("invalid token")
+	}
+	return claims, nil
+}
+
+func (s *JWTSigner) parser() *jwt.Parser {
+	return jwt.NewParser(
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuer(s.issuer),
+		jwt.WithAudience(s.audience),
+		jwt.WithIssuedAt(),
+	)
+}
+
 func (s *JWTSigner) GenerateJWT(id uuid.UUID, email string) (string, error) {
 	now := time.Now()
 	claims := Claims{
