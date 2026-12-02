@@ -15,6 +15,7 @@ func SetupRouter(
 	resetPasswordHandler *handler.ResetPasswordHandler,
 	forgotPasswordHandler *handler.ForgotPasswordHandler,
 	changePasswordHandler *handler.ChangePasswordHandler,
+	logoutHandler *handler.LogoutHandler,
 	rateLimiter gin.HandlerFunc,
 	authMiddleware gin.HandlerFunc,
 	jwksHandler gin.HandlerFunc,
@@ -35,6 +36,7 @@ func SetupRouter(
 	authenticated := api.Group("", authMiddleware)
 	{
 		authenticated.PATCH("/password", rateLimiter, changePasswordHandler.Handle)
+		authenticated.POST("/logout", rateLimiter, logoutHandler.Handle)
 	}
 
 	return r
