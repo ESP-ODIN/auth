@@ -76,3 +76,44 @@ func (m *MockUserRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, has
 	args := m.Called(ctx, userID, hashedPassword)
 	return args.Error(0)
 }
+
+// MockEmailChangeTokenRepo est un mock partagé pour EmailChangeTokenRepository
+type MockEmailChangeTokenRepo struct {
+	mock.Mock
+}
+
+func (m *MockEmailChangeTokenRepo) Create(ctx context.Context, userID uuid.UUID, newEmail, tokenHash string) (*model.EmailChangeToken, error) {
+	args := m.Called(ctx, userID, newEmail, tokenHash)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.EmailChangeToken), args.Error(1)
+}
+
+func (m *MockEmailChangeTokenRepo) FindByTokenHash(ctx context.Context, tokenHash string) (*model.EmailChangeToken, error) {
+	args := m.Called(ctx, tokenHash)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.EmailChangeToken), args.Error(1)
+}
+
+func (m *MockEmailChangeTokenRepo) MarkUsedAndInvalidateOthers(ctx context.Context, tokenID, userID uuid.UUID) error {
+	args := m.Called(ctx, tokenID, userID)
+	return args.Error(0)
+}
+
+// MockEmailSender est un mock partagé pour EmailSender
+type MockEmailSender struct {
+	mock.Mock
+}
+
+func (m *MockEmailSender) SendResetEmail(to, token string) error {
+	args := m.Called(to, token)
+	return args.Error(0)
+}
+
+func (m *MockEmailSender) SendEmailChangeConfirmation(to, token string) error {
+	args := m.Called(to, token)
+	return args.Error(0)
+}
