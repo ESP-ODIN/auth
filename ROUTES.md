@@ -199,6 +199,42 @@ Revoke a refresh token to log out. The access token (JWT) remains valid until it
 
 ---
 
+## PATCH /api/v1/auth/email (authenticated)
+
+Request an email address change. The current account email is not modified at this step — it changes only when the confirmation link is visited (see POST /api/v1/auth/email/confirm).
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `new_email` | string | Required. Valid email format. Normalized to lowercase. |
+| `password` | string | Required. 8–72 characters. The user's current password. |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `202 Accepted` | `{ "message": "confirmation email sent to the new address" }` |
+| `400 Bad Request` | Missing or invalid field. |
+| `401 Unauthorized` | Missing/invalid JWT, or wrong password. |
+| `409 Conflict` | The new email is already taken. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- A random token (32 bytes) is generated and its SHA-256 hash is stored in `email_change_token`. The raw token is sent via email to the new address.
+- The token expires after 30 minutes.
+- The access token (JWT) is not affected by this request.
+- Rate-limited like `/forgot-password`.
+
+---
+
 ## GET /.well-known/jwks.json
 
 Returns the public RSA key used to verify JWTs issued by this service.

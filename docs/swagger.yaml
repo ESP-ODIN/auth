@@ -6,6 +6,20 @@ definitions:
       username_available:
         type: boolean
     type: object
+  dto.ChangeEmailRequest:
+    properties:
+      new_email:
+        example: new@example.com
+        type: string
+      password:
+        example: Str0ngPassw0rd!
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - new_email
+    - password
+    type: object
   dto.ChangePasswordRequest:
     properties:
       current_password:
@@ -195,6 +209,48 @@ paths:
           schema:
             type: string
       summary: Check email and/or username availability
+      tags:
+      - Authentication
+  /api/v1/auth/email:
+    patch:
+      consumes:
+      - application/json
+      description: Verify password, then send a confirmation link to the new email
+        address. The email is not changed until the link is confirmed via POST /api/v1/auth/email/confirm.
+        The access token (JWT) is not affected.
+      parameters:
+      - description: New email and current password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ChangeEmailRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Confirmation email sent
+          schema:
+            type: string
+        "400":
+          description: Bad request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized or wrong password
+          schema:
+            type: string
+        "409":
+          description: Email already taken
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Request email change
       tags:
       - Authentication
   /api/v1/auth/forgot-password:
