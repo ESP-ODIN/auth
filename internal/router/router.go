@@ -18,6 +18,7 @@ func SetupRouter(
 	logoutHandler *handler.LogoutHandler,
 	availabilityHandler *handler.AvailabilityHandler,
 	changeEmailHandler *handler.ChangeEmailHandler,
+	deleteAccountHandler *handler.DeleteAccountHandler,
 	rateLimiter gin.HandlerFunc,
 	authMiddleware gin.HandlerFunc,
 	jwksHandler gin.HandlerFunc,
@@ -41,6 +42,7 @@ func SetupRouter(
 		authenticated.PATCH("/password", rateLimiter, changePasswordHandler.Handle)
 		authenticated.PATCH("/email", rateLimiter, changeEmailHandler.Handle)
 		authenticated.POST("/logout", rateLimiter, logoutHandler.Handle)
+		authenticated.DELETE("/account", rateLimiter, deleteAccountHandler.Handle)
 	}
 
 	return r

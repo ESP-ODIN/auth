@@ -15,7 +15,7 @@ import (
 	"golang.org/x/time/rate"
 )
 
-func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Duration, emailSender service.EmailSender) http.Handler {
+func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Duration, emailSender service.EmailSender, internalClient service.InternalClient) http.Handler {
 	userRepo := repoImpl.NewUserRepository(db)
 	refreshTokenRepo := repoImpl.NewRefreshTokenRepository(db)
 	registerService := svcImpl.NewRegisterService(userRepo, signer)
@@ -45,9 +45,12 @@ func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Dura
 	changeEmailService := svcImpl.NewChangeEmailService(userRepo, emailChangeTokenRepo, emailSender)
 	changeEmailHandler := handler.NewChangeEmailHandler(changeEmailService)
 
+	deleteAccountService := svcImpl.NewDeleteAccountService(userRepo, internalClient)
+	deleteAccountHandler := handler.NewDeleteAccountHandler(deleteAccountService)
+
 	// Rate limiting: 1 request per second, burst of 5
 	rateLimiter := middleware.NewRateLimiter(rate.Every(1*time.Second), 5)
 	authMw := middleware.AuthMiddleware(signer)
 
-	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, availabilityHandler, changeEmailHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
+	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, availabilityHandler, changeEmailHandler, deleteAccountHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
 }

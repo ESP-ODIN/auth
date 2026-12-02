@@ -86,3 +86,15 @@ func (r *UserRepositoryImpl) UpdatePassword(ctx context.Context, userID uuid.UUI
 	}
 	return nil
 }
+
+func (r *UserRepositoryImpl) Delete(ctx context.Context, userID uuid.UUID) error {
+	query := `DELETE FROM public."user" WHERE id = $1`
+	ct, err := r.db.Exec(ctx, query, userID)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return errors.ErrorUserNotFound
+	}
+	return nil
+}
