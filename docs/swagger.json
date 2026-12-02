@@ -4,6 +4,54 @@
         "contact": {}
     },
     "paths": {
+        "/api/v1/auth/availability": {
+            "get": {
+                "description": "Check whether an email and/or username is available for registration. Only the requested fields are returned. At least one query parameter is required.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Check email and/or username availability",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "\"jane@example.com\"",
+                        "description": "Email to check",
+                        "name": "email",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"janedoe\"",
+                        "description": "Username to check",
+                        "name": "username",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Availability result",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AvailabilityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "No parameter provided or invalid format",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/auth/forgot-password": {
             "post": {
                 "description": "Send a password reset link to the given email if it exists",
@@ -359,6 +407,17 @@
         }
     },
     "definitions": {
+        "dto.AvailabilityResponse": {
+            "type": "object",
+            "properties": {
+                "email_available": {
+                    "type": "boolean"
+                },
+                "username_available": {
+                    "type": "boolean"
+                }
+            }
+        },
         "dto.ChangePasswordRequest": {
             "type": "object",
             "required": [

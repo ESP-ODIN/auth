@@ -54,6 +54,34 @@ Authenticate a user and return a signed JWT.
 
 ---
 
+## GET /api/v1/auth/availability
+
+Check whether an email and/or username is available for registration. Only the requested fields are returned in the response.
+
+**Query parameters:**
+
+| Param | Type | Rules |
+| --- | --- | --- |
+| `email` | string | Optional. Valid email format. Normalized to lowercase before lookup. |
+| `username` | string | Optional. 3–50 characters. Case-insensitive lookup. |
+
+At least one parameter must be provided.
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `200 OK` | `{ "message": "...", "data": { "email_available": true, "username_available": false } }` — only the requested fields are present. |
+| `400 Bad Request` | No parameter provided, invalid email format, or username outside 3–50 characters. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- This route is rate-limited (same as `/register`) because it allows probing whether an email has an account.
+- The email is normalized to lowercase and the username lookup is case-insensitive, matching `/register` behavior.
+
+---
+
 ## POST /api/v1/auth/forgot-password
 
 Request a password reset link. An email with a reset token is sent if the account exists and is active.
