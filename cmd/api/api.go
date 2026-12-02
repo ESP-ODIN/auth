@@ -38,9 +38,12 @@ func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Dura
 	logoutService := svcImpl.NewLogoutService(refreshTokenRepo)
 	logoutHandler := handler.NewLogoutHandler(logoutService)
 
+	availabilityService := svcImpl.NewAvailabilityService(userRepo)
+	availabilityHandler := handler.NewAvailabilityHandler(availabilityService)
+
 	// Rate limiting: 1 request per second, burst of 5
 	rateLimiter := middleware.NewRateLimiter(rate.Every(1*time.Second), 5)
 	authMw := middleware.AuthMiddleware(signer)
 
-	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
+	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, availabilityHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
 }
