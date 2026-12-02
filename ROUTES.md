@@ -132,6 +132,45 @@ Change the authenticated user's password. Requires a valid Bearer JWT in the `Au
 
 ---
 
+## POST /api/v1/auth/logout (authenticated)
+
+Revoke a refresh token to log out. The access token (JWT) remains valid until it expires, as JWTs are stateless.
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `refresh_token` | string | Required. The refresh token to revoke. |
+
+**Query parameters:**
+
+| Param | Type | Description |
+| --- | --- | --- |
+| `all` | bool | Optional. If `true`, revoke all refresh tokens for the user (logout from all devices). |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Always returned, even if the token is unknown (prevents information leakage). |
+| `400 Bad Request` | Missing or invalid body. |
+| `401 Unauthorized` | Missing or invalid JWT. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- The refresh token is hashed (SHA-256) before lookup. Only tokens belonging to the authenticated user are revoked.
+- The access token is not invalidated: it remains usable until its natural expiration. Clients should discard it locally.
+- With `?all=true`, all active refresh tokens for the user are revoked regardless of the token sent in the body.
+
+---
+
 ## GET /.well-known/jwks.json
 
 Returns the public RSA key used to verify JWTs issued by this service.
