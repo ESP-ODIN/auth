@@ -44,7 +44,7 @@ func (c *HTTPInternalClient) NotifyMarketplaceAccountDeleted(ctx context.Context
 	if err != nil {
 		return fmt.Errorf("marketplace unreachable: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("marketplace returned %d", resp.StatusCode)
@@ -65,7 +65,7 @@ func (c *HTTPInternalClient) NotifySocialAccountDeleted(ctx context.Context, use
 	if err != nil {
 		return fmt.Errorf("social unreachable: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("social returned %d", resp.StatusCode)

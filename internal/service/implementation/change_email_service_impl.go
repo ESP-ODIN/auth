@@ -12,9 +12,9 @@ import (
 )
 
 type ChangeEmailService struct {
-	userRepo           repository.UserRepository
-	emailChangeRepo    repository.EmailChangeTokenRepository
-	email              service.EmailSender
+	userRepo        repository.UserRepository
+	emailChangeRepo repository.EmailChangeTokenRepository
+	email           service.EmailSender
 }
 
 func NewChangeEmailService(
