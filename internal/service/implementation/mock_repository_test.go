@@ -72,6 +72,11 @@ func (m *MockRefreshTokenRepo) RevokeAllRefreshTokensForUser(ctx context.Context
 	return args.Error(0)
 }
 
+func (m *MockUserRepo) Delete(ctx context.Context, userID uuid.UUID) error {
+	args := m.Called(ctx, userID)
+	return args.Error(0)
+}
+
 func (m *MockUserRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, hashedPassword string) error {
 	args := m.Called(ctx, userID, hashedPassword)
 	return args.Error(0)
@@ -115,5 +120,20 @@ func (m *MockEmailSender) SendResetEmail(to, token string) error {
 
 func (m *MockEmailSender) SendEmailChangeConfirmation(to, token string) error {
 	args := m.Called(to, token)
+	return args.Error(0)
+}
+
+// MockInternalClient est un mock partagé pour InternalClient
+type MockInternalClient struct {
+	mock.Mock
+}
+
+func (m *MockInternalClient) NotifyMarketplaceAccountDeleted(ctx context.Context, userID string, deleteAgents bool) error {
+	args := m.Called(ctx, userID, deleteAgents)
+	return args.Error(0)
+}
+
+func (m *MockInternalClient) NotifySocialAccountDeleted(ctx context.Context, userID string) error {
+	args := m.Called(ctx, userID)
 	return args.Error(0)
 }
