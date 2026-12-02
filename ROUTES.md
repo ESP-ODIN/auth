@@ -235,6 +235,43 @@ Request an email address change. The current account email is not modified at th
 
 ---
 
+## DELETE /api/v1/auth/account (authenticated)
+
+Permanently delete the authenticated user's account. Upstream services (marketplace and social) are notified before the deletion. If either is unreachable, the account is not deleted and the response is 502.
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `password` | string | Required. 8–72 characters. Confirmation of the user's current password. |
+| `delete_agents` | bool | Required if the user has published agents. `true` to soft-delete agents, `false` to leave them available (creator shown as "Compte supprimé"). |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Account deleted successfully. |
+| `400 Bad Request` | Missing or invalid field. |
+| `401 Unauthorized` | Missing/invalid JWT, or wrong password. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `502 Bad Gateway` | Marketplace or social service unreachable. The account is not deleted; the user can retry. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- **Order**: marketplace and social are called first (via internal routes with `X-Service-Key`). The user is deleted from the database only after both succeed.
+- **Cascading**: `refresh_tokens`, `password_reset_token`, and `email_change_token` rows are deleted automatically via `ON DELETE CASCADE`.
+- Internal routes (`/internal/...`) are authenticated by a shared service key (`X-Service-Key` header), not the user's JWT, and must not be exposed publicly.
+- Internal routes must be idempotent, so a retried call after a partial failure is safe.
+- Rate-limited like `/login`.
+
+---
+
 ## GET /.well-known/jwks.json
 
 Returns the public RSA key used to verify JWTs issued by this service.
