@@ -24,6 +24,9 @@ type Config struct {
 	SMTPUser          string
 	SMTPPassword      string
 	SMTPFrom          string
+	MarketplaceURL    string
+	SocialURL         string
+	ServiceKey        string
 }
 
 func Load() (Config, error) {
@@ -55,6 +58,9 @@ func Load() (Config, error) {
 		SMTPUser:          os.Getenv("SMTP_USER"),
 		SMTPPassword:      os.Getenv("SMTP_PASSWORD"),
 		SMTPFrom:          os.Getenv("SMTP_FROM"),
+		MarketplaceURL:    os.Getenv("MARKETPLACE_URL"),
+		SocialURL:         os.Getenv("SOCIAL_URL"),
+		ServiceKey:        os.Getenv("SERVICE_KEY"),
 	}
 	for _, entry := range []struct{ name, value string }{
 		{"JWT_PRIVATE_KEY_PATH", cfg.JWTPrivateKeyPath},

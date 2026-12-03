@@ -54,6 +54,34 @@ Authenticate a user and return a signed JWT.
 
 ---
 
+## GET /api/v1/auth/availability
+
+Check whether an email and/or username is available for registration. Only the requested fields are returned in the response.
+
+**Query parameters:**
+
+| Param | Type | Rules |
+| --- | --- | --- |
+| `email` | string | Optional. Valid email format. Normalized to lowercase before lookup. |
+| `username` | string | Optional. 3–50 characters. Case-insensitive lookup. |
+
+At least one parameter must be provided.
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `200 OK` | `{ "message": "...", "data": { "email_available": true, "username_available": false } }` — only the requested fields are present. |
+| `400 Bad Request` | No parameter provided, invalid email format, or username outside 3–50 characters. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- This route is rate-limited (same as `/register`) because it allows probing whether an email has an account.
+- The email is normalized to lowercase and the username lookup is case-insensitive, matching `/register` behavior.
+
+---
+
 ## POST /api/v1/auth/forgot-password
 
 Request a password reset link. An email with a reset token is sent if the account exists and is active.
@@ -129,6 +157,118 @@ Change the authenticated user's password. Requires a valid Bearer JWT in the `Au
 | `401 Unauthorized` | Missing/invalid JWT, or wrong current password. |
 | `429 Too Many Requests` | Rate limit exceeded. |
 | `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+---
+
+## POST /api/v1/auth/logout (authenticated)
+
+Revoke a refresh token to log out. The access token (JWT) remains valid until it expires, as JWTs are stateless.
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `refresh_token` | string | Required. The refresh token to revoke. |
+
+**Query parameters:**
+
+| Param | Type | Description |
+| --- | --- | --- |
+| `all` | bool | Optional. If `true`, revoke all refresh tokens for the user (logout from all devices). |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Always returned, even if the token is unknown (prevents information leakage). |
+| `400 Bad Request` | Missing or invalid body. |
+| `401 Unauthorized` | Missing or invalid JWT. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- The refresh token is hashed (SHA-256) before lookup. Only tokens belonging to the authenticated user are revoked.
+- The access token is not invalidated: it remains usable until its natural expiration. Clients should discard it locally.
+- With `?all=true`, all active refresh tokens for the user are revoked regardless of the token sent in the body.
+
+---
+
+## PATCH /api/v1/auth/email (authenticated)
+
+Request an email address change. The current account email is not modified at this step — it changes only when the confirmation link is visited (see POST /api/v1/auth/email/confirm).
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `new_email` | string | Required. Valid email format. Normalized to lowercase. |
+| `password` | string | Required. 8–72 characters. The user's current password. |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `202 Accepted` | `{ "message": "confirmation email sent to the new address" }` |
+| `400 Bad Request` | Missing or invalid field. |
+| `401 Unauthorized` | Missing/invalid JWT, or wrong password. |
+| `409 Conflict` | The new email is already taken. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- A random token (32 bytes) is generated and its SHA-256 hash is stored in `email_change_token`. The raw token is sent via email to the new address.
+- The token expires after 30 minutes.
+- The access token (JWT) is not affected by this request.
+- Rate-limited like `/forgot-password`.
+
+---
+
+## DELETE /api/v1/auth/account (authenticated)
+
+Permanently delete the authenticated user's account. Upstream services (marketplace and social) are notified before the deletion. If either is unreachable, the account is not deleted and the response is 502.
+
+**Request headers:**
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <access_token>` |
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `password` | string | Required. 8–72 characters. Confirmation of the user's current password. |
+| `delete_agents` | bool | Required if the user has published agents. `true` to soft-delete agents, `false` to leave them available (creator shown as "Compte supprimé"). |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Account deleted successfully. |
+| `400 Bad Request` | Missing or invalid field. |
+| `401 Unauthorized` | Missing/invalid JWT, or wrong password. |
+| `429 Too Many Requests` | Rate limit exceeded. |
+| `502 Bad Gateway` | Marketplace or social service unreachable. The account is not deleted; the user can retry. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+- **Order**: marketplace and social are called first (via internal routes with `X-Service-Key`). The user is deleted from the database only after both succeed.
+- **Cascading**: `refresh_tokens`, `password_reset_token`, and `email_change_token` rows are deleted automatically via `ON DELETE CASCADE`.
+- Internal routes (`/internal/...`) are authenticated by a shared service key (`X-Service-Key` header), not the user's JWT, and must not be exposed publicly.
+- Internal routes must be idempotent, so a retried call after a partial failure is safe.
+- Rate-limited like `/login`.
 
 ---
 

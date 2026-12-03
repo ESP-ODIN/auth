@@ -56,9 +56,11 @@ func run() error {
 		cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPassword, cfg.SMTPFrom, cfg.FrontendURL,
 	)
 
+	internalClient := svcImpl.NewHTTPInternalClient(cfg.MarketplaceURL, cfg.SocialURL, cfg.ServiceKey)
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           routes(pool, signer, cfg.RefreshTokenTTL, emailSender),
+		Handler:           routes(pool, signer, cfg.RefreshTokenTTL, emailSender, internalClient),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
