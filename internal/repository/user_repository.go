@@ -14,5 +14,6 @@ type UserRepository interface {
 	ExistsByUsername(ctx context.Context, username string) (bool, error)
 	FindByID(ctx context.Context, id string) (*model.User, error)
 	UpdatePassword(ctx context.Context, userID uuid.UUID, hashedPassword string) error
+	UpdateEmail(ctx context.Context, userID uuid.UUID, newEmail string) error
 	Delete(ctx context.Context, userID uuid.UUID) error
 }

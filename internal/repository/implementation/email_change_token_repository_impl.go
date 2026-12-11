@@ -76,3 +76,33 @@ func (r *EmailChangeTokenRepositoryImpl) MarkUsedAndInvalidateOthers(ctx context
 
 	return tx.Commit(ctx)
 }
+
+func (r *EmailChangeTokenRepositoryImpl) ConfirmEmailChange(ctx context.Context, tokenID, userID uuid.UUID, newEmail string) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	_, err = tx.Exec(ctx,
+		`UPDATE public."user" SET email = $1, updated_at = now() WHERE id = $2`,
+		newEmail, userID)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(ctx,
+		`UPDATE public.email_change_token SET used = TRUE WHERE id = $1`, tokenID)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(ctx,
+		`UPDATE public.email_change_token SET used = TRUE WHERE user_id = $1 AND id != $2 AND used = FALSE`,
+		userID, tokenID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
