@@ -82,6 +82,11 @@ func (m *MockUserRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, has
 	return args.Error(0)
 }
 
+func (m *MockUserRepo) UpdateEmail(ctx context.Context, userID uuid.UUID, newEmail string) error {
+	args := m.Called(ctx, userID, newEmail)
+	return args.Error(0)
+}
+
 // MockEmailChangeTokenRepo est un mock partagé pour EmailChangeTokenRepository
 type MockEmailChangeTokenRepo struct {
 	mock.Mock
@@ -105,6 +110,11 @@ func (m *MockEmailChangeTokenRepo) FindByTokenHash(ctx context.Context, tokenHas
 
 func (m *MockEmailChangeTokenRepo) MarkUsedAndInvalidateOthers(ctx context.Context, tokenID, userID uuid.UUID) error {
 	args := m.Called(ctx, tokenID, userID)
+	return args.Error(0)
+}
+
+func (m *MockEmailChangeTokenRepo) ConfirmEmailChange(ctx context.Context, tokenID, userID uuid.UUID, newEmail string) error {
+	args := m.Called(ctx, tokenID, userID, newEmail)
 	return args.Error(0)
 }
 

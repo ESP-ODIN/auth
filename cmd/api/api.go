@@ -45,6 +45,9 @@ func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Dura
 	changeEmailService := svcImpl.NewChangeEmailService(userRepo, emailChangeTokenRepo, emailSender)
 	changeEmailHandler := handler.NewChangeEmailHandler(changeEmailService)
 
+	confirmEmailService := svcImpl.NewConfirmEmailService(emailChangeTokenRepo, userRepo, refreshTokenRepo)
+	confirmEmailHandler := handler.NewConfirmEmailHandler(confirmEmailService)
+
 	deleteAccountService := svcImpl.NewDeleteAccountService(userRepo, internalClient)
 	deleteAccountHandler := handler.NewDeleteAccountHandler(deleteAccountService)
 
@@ -52,5 +55,5 @@ func routes(db *pgxpool.Pool, signer *utils.JWTSigner, refreshTokenTTL time.Dura
 	rateLimiter := middleware.NewRateLimiter(rate.Every(1*time.Second), 5)
 	authMw := middleware.AuthMiddleware(signer)
 
-	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, availabilityHandler, changeEmailHandler, deleteAccountHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
+	return router.SetupRouter(registerHandler, loginHandler, refreshTokenHandler, resetPasswordHandler, forgotPasswordHandler, changePasswordHandler, logoutHandler, availabilityHandler, changeEmailHandler, confirmEmailHandler, deleteAccountHandler, rateLimiter.Limit(), authMw, handler.NewJWKSHandler(signer))
 }

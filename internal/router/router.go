@@ -18,6 +18,7 @@ func SetupRouter(
 	logoutHandler *handler.LogoutHandler,
 	availabilityHandler *handler.AvailabilityHandler,
 	changeEmailHandler *handler.ChangeEmailHandler,
+	confirmEmailHandler *handler.ConfirmEmailHandler,
 	deleteAccountHandler *handler.DeleteAccountHandler,
 	rateLimiter gin.HandlerFunc,
 	authMiddleware gin.HandlerFunc,
@@ -34,6 +35,7 @@ func SetupRouter(
 		api.POST("/refresh", rateLimiter, refreshTokenHandler.Handle)
 		api.POST("/reset-password", rateLimiter, resetPasswordHandler.Handle)
 		api.POST("/forgot-password", rateLimiter, forgotPasswordHandler.Handle)
+		api.POST("/email/confirm", rateLimiter, confirmEmailHandler.Handle)
 		api.GET("/availability", rateLimiter, availabilityHandler.Handle)
 	}
 

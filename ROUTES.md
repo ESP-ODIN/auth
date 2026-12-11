@@ -235,6 +235,36 @@ Request an email address change. The current account email is not modified at th
 
 ---
 
+## POST /api/v1/auth/email/confirm
+
+Confirm an email address change using the token sent to the new address. This is the second step after `PATCH /api/v1/auth/email`.
+
+**Request body:**
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `token` | string | Required. The token received in the confirmation email. |
+
+**Responses:**
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | Email updated successfully. All refresh tokens are revoked (the user must log in again on all devices). |
+| `400 Bad Request` | Token is invalid, expired, or already used (generic message: `"invalid or expired token"`). |
+| `409 Conflict` | The new email has been taken since the change was requested. |
+| `500 Internal Server Error` | Unexpected error (logged server-side). |
+
+**Notes:**
+
+- The token is single-use. Once consumed, all other pending email change tokens for the same user are also invalidated.
+- Tokens are stored as SHA-256 hashes in the database (never in plaintext).
+- The email availability is re-checked at confirmation time to guard against race conditions.
+- All refresh tokens for the user are revoked (same behaviour as `PATCH /api/v1/auth/password`).
+- No authentication required — the token itself proves ownership of the new email address.
+- Rate-limited like `/reset-password`.
+
+---
+
 ## DELETE /api/v1/auth/account (authenticated)
 
 Permanently delete the authenticated user's account. Upstream services (marketplace and social) are notified before the deletion. If either is unreachable, the account is not deleted and the response is 502.

@@ -87,6 +87,18 @@ func (r *UserRepositoryImpl) UpdatePassword(ctx context.Context, userID uuid.UUI
 	return nil
 }
 
+func (r *UserRepositoryImpl) UpdateEmail(ctx context.Context, userID uuid.UUID, newEmail string) error {
+	query := `UPDATE public."user" SET email = $1, updated_at = now() WHERE id = $2`
+	ct, err := r.db.Exec(ctx, query, newEmail, userID)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return errors.ErrorUserNotFound
+	}
+	return nil
+}
+
 func (r *UserRepositoryImpl) Delete(ctx context.Context, userID uuid.UUID) error {
 	query := `DELETE FROM public."user" WHERE id = $1`
 	ct, err := r.db.Exec(ctx, query, userID)
