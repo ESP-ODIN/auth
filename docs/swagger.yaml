@@ -34,6 +34,13 @@ definitions:
     - current_password
     - new_password
     type: object
+  dto.ConfirmEmailRequest:
+    properties:
+      token:
+        type: string
+    required:
+    - token
+    type: object
   dto.DeleteAccountRequest:
     properties:
       delete_agents:
@@ -303,6 +310,39 @@ paths:
       security:
       - BearerAuth: []
       summary: Request email change
+      tags:
+      - Authentication
+  /api/v1/auth/email/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Validate the email change token received by email and update the
+        user's email address
+      parameters:
+      - description: Email change confirmation token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConfirmEmailRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Email updated successfully
+        "400":
+          description: Invalid or expired token
+          schema:
+            type: string
+        "409":
+          description: Email already taken
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Confirm email change
       tags:
       - Authentication
   /api/v1/auth/forgot-password:
