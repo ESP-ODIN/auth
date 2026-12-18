@@ -27,6 +27,7 @@ func TestRoutes(t *testing.T) {
 		{http.MethodPost, "/.well-known/jwks.json", "", http.StatusNotFound},
 		{http.MethodGet, "/unknown", "", http.StatusNotFound},
 		{http.MethodPost, "/api/v1/auth/register", "{}", http.StatusBadRequest},
+		{http.MethodPost, "/api/v1/auth/login", "{}", http.StatusBadRequest},
 		{http.MethodPost, "/api/v1/auth/refresh", "{}", http.StatusBadRequest},
 		{http.MethodGet, "/api/v1/auth/refresh", "", http.StatusNotFound},
 	} {

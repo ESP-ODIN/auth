@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"auth/internal/dto"
 	"auth/internal/errors"
 	"auth/internal/model"
@@ -73,7 +71,7 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 	}
 
 	// 7. Hachage du mot de passe
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hashedPassword, err := utils.HashPassword(req.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +84,7 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		FirstName:   req.FirstName,
 		LastName:    req.LastName,
 		DateOfBirth: dateOfBirth,
-		Password:    string(hashedPassword),
+		Password:    hashedPassword,
 		RoleID:      1, // Assurez-vous que l'ID 1 existe en BDD pour le rôle 'user'
 		IsActive:    true,
 	}
