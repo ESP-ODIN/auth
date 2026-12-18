@@ -6,6 +6,7 @@ import (
 	"auth/internal/service"
 	"auth/internal/utils/http/response"
 	stdErrors "errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -37,12 +38,12 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 
 	// 1. Validation automatique via les tags binding du DTO
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.ResponseWithError(c.Writer, http.StatusBadRequest, err.Error())
+		log.Printf("login: validation error: %v", err)
+		response.ResponseWithError(c.Writer, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	// 2. Appel du service métier
-	// Utilisation de Login car LoginServiceInterface définit Login
 	loginResponse, err := h.LoginServiceImpl.Login(c.Request.Context(), &req)
 	if err != nil {
 		switch {

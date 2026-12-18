@@ -6,8 +6,10 @@ import (
 	"auth/internal/service"
 	"auth/internal/utils/http/response"
 	stdErrors "errors"
+	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -38,7 +40,12 @@ func (h *RegisterHandler) Handle(c *gin.Context) {
 
 	// 1. Validation automatique via les tags binding du DTO
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.ResponseWithError(c.Writer, http.StatusBadRequest, err.Error())
+		log.Printf("register: validation error: %v", err)
+		msg := "invalid request body"
+		if fields := invalidFieldNames(err, req); len(fields) > 0 {
+			msg = fmt.Sprintf("invalid fields: %s", strings.Join(fields, ", "))
+		}
+		response.ResponseWithError(c.Writer, http.StatusBadRequest, msg)
 		return
 	}
 

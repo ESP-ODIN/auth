@@ -49,6 +49,24 @@ func TestLoginPasswordLength(t *testing.T) {
 	}
 }
 
+func TestLoginHandler_InvalidBody_GenericMessage(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.POST("/login", NewLoginHandler(fakeLoginService{}).Handle)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/login",
+		strings.NewReader(`{"email":"bad"}`)))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	body := rec.Body.String()
+	assert.Contains(t, body, "invalid request body")
+	assert.NotContains(t, body, "min")
+	assert.NotContains(t, body, "max")
+	assert.NotContains(t, body, "72")
+	assert.NotContains(t, body, "required")
+}
+
 func TestLoginHandler_InvalidCredentials_SameResponseBody(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

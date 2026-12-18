@@ -53,6 +53,23 @@ func TestRegisterPasswordLength(t *testing.T) {
 	}
 }
 
+func TestRegisterHandler_InvalidBody_NoInternalLeak(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.POST("/register", NewRegisterHandler(fakeRegisterService{}).Handle)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/register",
+		strings.NewReader(`{"email":"bad"}`)))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	body := rec.Body.String()
+	assert.NotContains(t, body, "Key:")
+	assert.NotContains(t, body, "Field validation")
+	assert.NotContains(t, body, "RegisterRequest")
+	assert.Contains(t, body, "invalid fields")
+}
+
 func TestRegisterHandler_UniqueViolation_Returns409(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
