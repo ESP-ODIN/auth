@@ -33,6 +33,10 @@ func NewLoginService(userRepository repository.UserRepository, refreshTokenRepos
 }
 
 func (s *LoginServiceImpl) Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error) {
+	if len(req.Password) > 72 {
+		return nil, appErrors.ErrorPasswordTooLong
+	}
+
 	email := utils.NormalizeEmail(req.Email)
 	user, err := s.userRepository.FindByEmail(ctx, email)
 	if err != nil {

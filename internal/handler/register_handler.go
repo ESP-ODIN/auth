@@ -56,7 +56,8 @@ func (h *RegisterHandler) Handle(c *gin.Context) {
 		case stdErrors.Is(err, errors.ErrorEmailAlreadyExists),
 			stdErrors.Is(err, errors.ErrorUsernameAlreadyExists):
 			response.ResponseWithError(c.Writer, http.StatusConflict, err.Error())
-		case stdErrors.Is(err, errors.ErrorUserUnderage):
+		case stdErrors.Is(err, errors.ErrorUserUnderage),
+			stdErrors.Is(err, errors.ErrorPasswordTooLong):
 			response.ResponseWithError(c.Writer, http.StatusBadRequest, err.Error())
 		default:
 			// L'erreur détaillée est loguée côté serveur, jamais renvoyée au client

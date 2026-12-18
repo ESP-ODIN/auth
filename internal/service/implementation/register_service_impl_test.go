@@ -2,6 +2,7 @@ package implementation
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,6 +67,33 @@ func TestRegisterService_Execute_Success(t *testing.T) {
 	assert.Equal(t, req.LastName, user.User.LastName)
 	assert.Equal(t, req.DateOfBirth, user.User.DateOfBirth)
 	mockRepo.AssertExpectations(t)
+}
+
+func TestRegisterService_Execute_Password72ASCII_OK(t *testing.T) {
+	s, mockRepo, _ := newTestRegisterService(t)
+	req := validRegisterRequest()
+	req.Password = strings.Repeat("a", 72)
+
+	mockRepo.On("ExistsByEmail", mock.Anything, req.Email).Return(false, nil)
+	mockRepo.On("ExistsByUsername", mock.Anything, req.Username).Return(false, nil)
+	mockRepo.On("Create", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
+
+	resp, err := s.Execute(context.Background(), req)
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestRegisterService_Execute_Password72AccentedChars_TooLong(t *testing.T) {
+	s, _, _ := newTestRegisterService(t)
+	req := validRegisterRequest()
+	req.Password = strings.Repeat("é", 72)
+
+	resp, err := s.Execute(context.Background(), req)
+
+	assert.Equal(t, errors.ErrorPasswordTooLong, err)
+	assert.Nil(t, resp)
 }
 
 func TestRegisterService_Execute_EmailNormalized(t *testing.T) {

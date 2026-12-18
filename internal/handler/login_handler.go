@@ -47,6 +47,8 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	loginResponse, err := h.LoginServiceImpl.Login(c.Request.Context(), &req)
 	if err != nil {
 		switch {
+		case stdErrors.Is(err, appErrors.ErrorPasswordTooLong):
+			response.ResponseWithError(c.Writer, http.StatusBadRequest, "invalid request body")
 		case stdErrors.Is(err, appErrors.ErrorInvalidCredentials):
 			response.ResponseWithError(c.Writer, http.StatusUnauthorized, err.Error())
 		default:

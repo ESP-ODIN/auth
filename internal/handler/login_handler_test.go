@@ -49,6 +49,25 @@ func TestLoginPasswordLength(t *testing.T) {
 	}
 }
 
+func TestLoginHandler_PasswordTooManyBytes_GenericMessage(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	svc := stubLoginService{resp: nil, err: appErrors.ErrorPasswordTooLong}
+	h := NewLoginHandler(svc)
+
+	r := gin.New()
+	r.POST("/login", h.Handle)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/login",
+		strings.NewReader(`{"email":"user@odin.test","password":"`+strings.Repeat("é", 50)+`"}`)))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	body := rec.Body.String()
+	assert.Contains(t, body, "invalid request body")
+	assert.NotContains(t, body, "72")
+	assert.NotContains(t, body, "byte")
+}
+
 func TestLoginHandler_InvalidBody_GenericMessage(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
