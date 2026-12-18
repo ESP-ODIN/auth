@@ -8,7 +8,13 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
+
+// dummyHash is a pre-computed bcrypt hash (cost 10, same as registration) used
+// to perform a timing-safe comparison when the requested email does not exist.
+var dummyHash = []byte("$2a$10$41aQ2WRwAktZbJWssyP/tuyVaA3McETwcF2lQgKzhp1zmW8C5xVAq")
 
 type LoginServiceImpl struct {
 	userRepository         repository.UserRepository
@@ -30,6 +36,7 @@ func (s *LoginServiceImpl) Login(ctx context.Context, req *dto.LoginRequest) (*d
 	user, err := s.userRepository.FindByEmail(ctx, req.Email)
 	if err != nil {
 		if errors.Is(err, appErrors.ErrorUserNotFound) {
+			_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(req.Password))
 			return nil, appErrors.ErrorInvalidCredentials
 		}
 		return nil, err

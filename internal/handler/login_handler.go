@@ -2,7 +2,7 @@ package handler
 
 import (
 	"auth/internal/dto"
-	"auth/internal/errors"
+	appErrors "auth/internal/errors"
 	"auth/internal/service"
 	"auth/internal/utils/http/response"
 	stdErrors "errors"
@@ -46,10 +46,7 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	loginResponse, err := h.LoginServiceImpl.Login(c.Request.Context(), &req)
 	if err != nil {
 		switch {
-		case stdErrors.Is(err, errors.ErrorUserNotFound):
-			// Sécurité : on renvoie Unauthorized pour éviter d'énumérer les utilisateurs
-			response.ResponseWithError(c.Writer, http.StatusUnauthorized, errors.ErrorInvalidCredentials.Error())
-		case stdErrors.Is(err, errors.ErrorInvalidCredentials):
+		case stdErrors.Is(err, appErrors.ErrorInvalidCredentials):
 			response.ResponseWithError(c.Writer, http.StatusUnauthorized, err.Error())
 		default:
 			response.ResponseWithError(c.Writer, http.StatusInternalServerError, "internal server error")
