@@ -31,9 +31,9 @@ func NewRegisterHandler(registerService service.RegisterServiceInterface) *Regis
 // @Produce json
 // @Param request body dto.RegisterRequest true "User registration data"
 // @Success 201 {object} dto.RegisterResponse "User registered successfully"
-// @Failure 400 {object} string "Bad request (invalid data or user under 18)"
-// @Failure 409 {object} string "Email or username already exists"
-// @Failure 500 {object} string "Internal server error"
+// @Failure 400 {object} response.ErrorResponse "Invalid fields, user under 18, or password exceeds 72 bytes"
+// @Failure 409 {object} response.ErrorResponse "Email or username already exists"
+// @Failure 500 {object} response.ErrorResponse "Internal server error"
 // @Router /api/v1/auth/register [post]
 func (h *RegisterHandler) Handle(c *gin.Context) {
 	var req dto.RegisterRequest

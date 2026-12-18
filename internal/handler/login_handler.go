@@ -29,9 +29,9 @@ func NewLoginHandler(loginService service.LoginServiceInterface) *LoginHandler {
 // @Produce json
 // @Param request body dto.LoginRequest true "User login data"
 // @Success 200 {object} dto.LoginResponse "User logged in successfully"
-// @Failure 400 {object} string "Bad request"
-// @Failure 401 {object} string "Unauthorized"
-// @Failure 500 {object} string "Internal server error"
+// @Failure 400 {object} response.ErrorResponse "Invalid request body or password exceeds 72 bytes"
+// @Failure 401 {object} response.ErrorResponse "Invalid credentials (unknown email, wrong password, or inactive account)"
+// @Failure 500 {object} response.ErrorResponse "Internal server error"
 // @Router /api/v1/auth/login [post]
 func (h *LoginHandler) Handle(c *gin.Context) {
 	var req dto.LoginRequest

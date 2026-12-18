@@ -15,7 +15,7 @@ Create a new user account and return a signed JWT.
 | Field | Type | Rules |
 | --- | --- | --- |
 | `email` | string | Required. Valid email, unique (case-insensitive). |
-| `password` | string | Required. 8–72 characters. Stored as bcrypt hash. |
+| `password` | string | Required. 8–72 characters; must not exceed 72 bytes (bcrypt limit). Stored as bcrypt hash. |
 | `username` | string | Required. 3–50 characters. Unique (case-insensitive). |
 | `first_name` | string | Required. 3–100 characters. |
 | `last_name` | string | Required. 2–100 characters. |
@@ -26,7 +26,7 @@ Create a new user account and return a signed JWT.
 | Status | Description |
 | --- | --- |
 | `201 Created` | `{ "message": "...", "data": { "user": {...}, "token": "..." } }` |
-| `400 Bad Request` | Invalid field, wrong date format, or user under 18. |
+| `400 Bad Request` | Invalid fields (names listed in message), wrong date format, user under 18, or password exceeds 72 bytes. |
 | `409 Conflict` | Email or username already exists. |
 | `500 Internal Server Error` | Unexpected error (logged server-side). |
 
@@ -41,15 +41,15 @@ Authenticate a user and return a signed JWT.
 | Field | Type | Rules |
 | --- | --- | --- |
 | `email` | string | Required. Valid email. |
-| `password` | string | Required. 8–72 characters. |
+| `password` | string | Required. 8–72 characters; must not exceed 72 bytes (bcrypt limit). |
 
 **Responses:**
 
 | Status | Description |
 | --- | --- |
-| `200 OK` | `{ "message": "...", "data": { "user": {...}, "token": "..." } }` |
-| `400 Bad Request` | Missing or invalid field. |
-| `401 Unauthorized` | Invalid credentials (same message for unknown email or wrong password). |
+| `200 OK` | `{ "message": "...", "data": { "user": {...}, "access_token": "...", "refresh_token": "..." } }` |
+| `400 Bad Request` | Invalid request body (generic message). Returned for validation errors or password exceeding 72 bytes. |
+| `401 Unauthorized` | Invalid credentials (same message for unknown email, wrong password, or inactive account). |
 | `500 Internal Server Error` | Unexpected error (logged server-side). |
 
 ---

@@ -164,7 +164,7 @@ Request body (all fields are required):
 | Field | Rules |
 | --- | --- |
 | `email` | Valid email address. Unique, case-insensitive. |
-| `password` | 8 to 72 characters. Stored as a bcrypt hash. |
+| `password` | 8 to 72 characters; must not exceed 72 bytes (bcrypt limit). Stored as a bcrypt hash. |
 | `username` | 3 to 50 characters. Unique, case-insensitive (`Jane` and `jane` are the same username). |
 | `first_name` | First name, 3 to 100 characters. |
 | `last_name` | Last name, 2 to 100 characters. |
@@ -177,7 +177,7 @@ Responses:
 | Status | When |
 | --- | --- |
 | `201 Created` | User registered. Body: `{ "message": "...", "data": { "user": {...}, "token": "..." } }` |
-| `400 Bad Request` | Missing or invalid field, wrong date format, or user under 18. |
+| `400 Bad Request` | Invalid fields (names listed in message), wrong date format, user under 18, or password exceeds 72 bytes. |
 | `409 Conflict` | Email or username already used. |
 | `500 Internal Server Error` | Unexpected error (database, hashing, signing). The detailed error is logged server-side only. |
 
@@ -305,7 +305,7 @@ Three authentication endpoints are available: `POST /api/v1/auth/register`,
 public profile and does not include the password. Unknown email, wrong
 password and deactivated account (`is_active = false`) all return `401` with
 `invalid credentials`. A login password outside
-8 to 72 characters returns `400`. A running PostgreSQL database with the existing
+8 to 72 characters, or exceeding 72 bytes, returns `400`. A running PostgreSQL database with the existing
 schema, the `refresh_tokens` table and role ID 1 is required for registration and login. The check below
 uses the register endpoint, which also issues a JWT.
 
