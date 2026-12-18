@@ -10,3 +10,5 @@ bin/
 tmp/
 coverage.out
 *.test
+/api
+*.log
