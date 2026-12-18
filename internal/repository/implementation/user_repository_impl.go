@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -37,9 +38,21 @@ func (r *UserRepositoryImpl) Create(ctx context.Context, user *model.User) error
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING created_at, updated_at
 	`
-	// created_at et updated_at sont remplis par la base : on les relit pour que la réponse soit exacte
-	return r.db.QueryRow(ctx, query, user.ID, user.Email, user.Password, user.Username, user.FirstName, user.LastName, user.DateOfBirth, user.RoleID, user.IsActive).
+	err := r.db.QueryRow(ctx, query, user.ID, user.Email, user.Password, user.Username, user.FirstName, user.LastName, user.DateOfBirth, user.RoleID, user.IsActive).
 		Scan(&user.CreatedAt, &user.UpdatedAt)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if stdErrors.As(err, &pgErr) && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "user_username_lower_idx":
+				return errors.ErrorUsernameAlreadyExists
+			default:
+				return errors.ErrorEmailAlreadyExists
+			}
+		}
+		return err
+	}
+	return nil
 }
 
 func (r *UserRepositoryImpl) ExistsByUsername(ctx context.Context, username string) (bool, error) {

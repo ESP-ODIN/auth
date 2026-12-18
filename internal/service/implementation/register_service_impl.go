@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"auth/internal/dto"
 	"auth/internal/errors"
 	"auth/internal/model"
@@ -46,8 +44,16 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorUserUnderage
 	}
 
-	// 3. Vérifier que l'email n'est pas déjà utilisé
-	exists, err := s.userRepo.ExistsByEmail(ctx, req.Email)
+	// 3. Vérifier que le mot de passe ne dépasse pas 72 octets (limite bcrypt)
+	if len(req.Password) > 72 {
+		return nil, errors.ErrorPasswordTooLong
+	}
+
+	// 4. Normalisation de l'email
+	email := utils.NormalizeEmail(req.Email)
+
+	// 5. Vérifier que l'email n'est pas déjà utilisé
+	exists, err := s.userRepo.ExistsByEmail(ctx, email)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +61,7 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorEmailAlreadyExists
 	}
 
-	// 4. Vérifier que le pseudo n'est pas déjà utilisé
+	// 6. Vérifier que le pseudo n'est pas déjà utilisé
 	exists, err = s.userRepo.ExistsByUsername(ctx, req.Username)
 	if err != nil {
 		return nil, err
@@ -64,31 +70,31 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorUsernameAlreadyExists
 	}
 
-	// 5. Hachage du mot de passe
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	// 7. Hachage du mot de passe
+	hashedPassword, err := utils.HashPassword(req.Password)
 	if err != nil {
 		return nil, err
 	}
 
-	// 6. Préparation de l'entité model
+	// 8. Préparation de l'entité model
 	newUser := &model.User{
 		ID:          uuid.New(),
-		Email:       req.Email,
+		Email:       email,
 		Username:    req.Username,
 		FirstName:   req.FirstName,
 		LastName:    req.LastName,
 		DateOfBirth: dateOfBirth,
-		Password:    string(hashedPassword),
+		Password:    hashedPassword,
 		RoleID:      1, // Assurez-vous que l'ID 1 existe en BDD pour le rôle 'user'
 		IsActive:    true,
 	}
 
-	// 7. Insertion en BDD
+	// 9. Insertion en BDD
 	if err := s.userRepo.Create(ctx, newUser); err != nil {
 		return nil, err
 	}
 
-	// 8. Génération du JWT
+	// 10. Génération du JWT
 	token, err := s.signer.GenerateJWT(newUser.ID, newUser.Email)
 	if err != nil {
 		return nil, err

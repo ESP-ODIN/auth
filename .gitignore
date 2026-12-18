@@ -11,3 +11,5 @@ tmp/
 coverage.out
 *.test
 .DS_Store
+/api
+*.log

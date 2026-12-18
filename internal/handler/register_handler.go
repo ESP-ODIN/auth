@@ -6,8 +6,10 @@ import (
 	"auth/internal/service"
 	"auth/internal/utils/http/response"
 	stdErrors "errors"
+	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -29,16 +31,21 @@ func NewRegisterHandler(registerService service.RegisterServiceInterface) *Regis
 // @Produce json
 // @Param request body dto.RegisterRequest true "User registration data"
 // @Success 201 {object} dto.RegisterResponse "User registered successfully"
-// @Failure 400 {object} string "Bad request (invalid data or user under 18)"
-// @Failure 409 {object} string "Email or username already exists"
-// @Failure 500 {object} string "Internal server error"
+// @Failure 400 {object} response.ErrorResponse "Invalid fields, user under 18, or password exceeds 72 bytes"
+// @Failure 409 {object} response.ErrorResponse "Email or username already exists"
+// @Failure 500 {object} response.ErrorResponse "Internal server error"
 // @Router /api/v1/auth/register [post]
 func (h *RegisterHandler) Handle(c *gin.Context) {
 	var req dto.RegisterRequest
 
 	// 1. Validation automatique via les tags binding du DTO
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.ResponseWithError(c.Writer, http.StatusBadRequest, err.Error())
+		log.Printf("register: validation error: %v", err)
+		msg := "invalid request body"
+		if fields := invalidFieldNames(err, req); len(fields) > 0 {
+			msg = fmt.Sprintf("invalid fields: %s", strings.Join(fields, ", "))
+		}
+		response.ResponseWithError(c.Writer, http.StatusBadRequest, msg)
 		return
 	}
 
@@ -49,7 +56,8 @@ func (h *RegisterHandler) Handle(c *gin.Context) {
 		case stdErrors.Is(err, errors.ErrorEmailAlreadyExists),
 			stdErrors.Is(err, errors.ErrorUsernameAlreadyExists):
 			response.ResponseWithError(c.Writer, http.StatusConflict, err.Error())
-		case stdErrors.Is(err, errors.ErrorUserUnderage):
+		case stdErrors.Is(err, errors.ErrorUserUnderage),
+			stdErrors.Is(err, errors.ErrorPasswordTooLong):
 			response.ResponseWithError(c.Writer, http.StatusBadRequest, err.Error())
 		default:
 			// L'erreur détaillée est loguée côté serveur, jamais renvoyée au client
