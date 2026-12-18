@@ -33,7 +33,8 @@ func NewLoginService(userRepository repository.UserRepository, refreshTokenRepos
 }
 
 func (s *LoginServiceImpl) Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error) {
-	user, err := s.userRepository.FindByEmail(ctx, req.Email)
+	email := utils.NormalizeEmail(req.Email)
+	user, err := s.userRepository.FindByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, appErrors.ErrorUserNotFound) {
 			_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(req.Password))

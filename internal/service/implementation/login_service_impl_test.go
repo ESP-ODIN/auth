@@ -139,6 +139,31 @@ func TestLoginService_Login_RefreshTokenStorageFails(t *testing.T) {
 	mockRefreshRepo.AssertExpectations(t)
 }
 
+func TestLoginService_Login_EmailNormalized(t *testing.T) {
+	mockRepo := new(MockUserRepo)
+	mockRefreshRepo := new(MockRefreshTokenRepo)
+	signer, _ := testutil.Signer(t)
+	s := NewLoginService(mockRepo, mockRefreshRepo, signer, testRefreshTokenTTL)
+
+	req := &dto.LoginRequest{
+		Email:    "  A@X.com  ",
+		Password: "password123",
+	}
+
+	hashedPassword, err := utils.HashPassword(req.Password)
+	require.NoError(t, err)
+	storedUser := &model.User{ID: uuid.New(), Email: "a@x.com", Password: hashedPassword, IsActive: true}
+	mockRepo.On("FindByEmail", mock.Anything, "a@x.com").Return(storedUser, nil)
+	mockRefreshRepo.On("Create", mock.Anything, mock.AnythingOfType("*model.RefreshToken")).Return(nil)
+
+	resp, err := s.Login(context.Background(), req)
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, "a@x.com", resp.User.Email)
+	mockRepo.AssertExpectations(t)
+}
+
 func TestLoginService_Login_InactiveUser(t *testing.T) {
 	mockRepo := new(MockUserRepo)
 	mockRefreshRepo := new(MockRefreshTokenRepo)

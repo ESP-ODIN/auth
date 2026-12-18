@@ -46,8 +46,11 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorUserUnderage
 	}
 
-	// 3. Vérifier que l'email n'est pas déjà utilisé
-	exists, err := s.userRepo.ExistsByEmail(ctx, req.Email)
+	// 3. Normalisation de l'email
+	email := utils.NormalizeEmail(req.Email)
+
+	// 4. Vérifier que l'email n'est pas déjà utilisé
+	exists, err := s.userRepo.ExistsByEmail(ctx, email)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +58,7 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorEmailAlreadyExists
 	}
 
-	// 4. Vérifier que le pseudo n'est pas déjà utilisé
+	// 5. Vérifier que le pseudo n'est pas déjà utilisé
 	exists, err = s.userRepo.ExistsByUsername(ctx, req.Username)
 	if err != nil {
 		return nil, err
@@ -64,16 +67,16 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		return nil, errors.ErrorUsernameAlreadyExists
 	}
 
-	// 5. Hachage du mot de passe
+	// 6. Hachage du mot de passe
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}
 
-	// 6. Préparation de l'entité model
+	// 7. Préparation de l'entité model
 	newUser := &model.User{
 		ID:          uuid.New(),
-		Email:       req.Email,
+		Email:       email,
 		Username:    req.Username,
 		FirstName:   req.FirstName,
 		LastName:    req.LastName,
@@ -83,12 +86,12 @@ func (s *RegisterService) Execute(ctx context.Context, req dto.RegisterRequest) 
 		IsActive:    true,
 	}
 
-	// 7. Insertion en BDD
+	// 8. Insertion en BDD
 	if err := s.userRepo.Create(ctx, newUser); err != nil {
 		return nil, err
 	}
 
-	// 8. Génération du JWT
+	// 9. Génération du JWT
 	token, err := s.signer.GenerateJWT(newUser.ID, newUser.Email)
 	if err != nil {
 		return nil, err
